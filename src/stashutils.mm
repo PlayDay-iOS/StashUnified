@@ -63,6 +63,8 @@ NSString *outputFromCommand(NSString *command, NSArray *arguments){
 	NSFileHandle *fileHandle = [pipe fileHandleForReading];
 	[task launch];
 	NSData *data = [fileHandle readDataToEndOfFile];
+	[fileHandle closeFile];
+	[[pipeError fileHandleForReading] closeFile];
 	return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
 }
 
