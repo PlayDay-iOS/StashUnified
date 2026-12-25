@@ -9,6 +9,7 @@ NSString *humanReadableFileSize(double convertedValue);
 bool stashFile(NSString *origPath, NSString *stashPath);
 bool copyPermissions(NSString *linkPath, NSString *stashPath);
 bool fileNameIsOk(NSString *fileName);
+bool restoreFile(NSString *stashPath, NSString *origPath);
 bool deStashFile(NSString *origPath, NSString *stashPath);
 bool isSetuidOrSetgid(NSString *path);
 bool varHasNosuid(void);

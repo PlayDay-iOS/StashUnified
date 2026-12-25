@@ -207,6 +207,33 @@ bool fileNameIsOk(NSString *fileName){
 	return false;
 }
 
+// Put a copy of stashPath at origPath. The copy is complete before origPath is
+// touched, so a failure leaves origPath as it was.
+bool restoreFile(NSString *stashPath, NSString *origPath){
+	NSString *tempPath = [origPath stringByAppendingString:@".stash-tmp"];
+	deleteFile(tempPath, 0);
+
+	if (!copyFile(stashPath, tempPath)){
+		deleteFile(tempPath, 0);
+		return false;
+	}
+
+	// rename() cannot replace a symlink with a directory
+	BOOL isDirectory = NO;
+	[[NSFileManager defaultManager] fileExistsAtPath:tempPath isDirectory:&isDirectory];
+	if (isDirectory && isSymbolicLink(origPath))
+		unlink([origPath UTF8String]);
+
+	if (rename([tempPath UTF8String], [origPath UTF8String]) != 0){
+		printf("Error: Unable to restore %s!\n",[origPath UTF8String]);
+		if (isDirectory)
+			linkFile(stashPath, origPath);
+		deleteFile(tempPath, 0);
+		return false;
+	}
+	return true;
+}
+
 bool deStashFile(NSString *origPath, NSString *stashPath){
 	if ([[NSFileManager defaultManager] fileExistsAtPath:origPath]){
 		if (!isSymbolicLink(origPath))
@@ -215,15 +242,8 @@ bool deStashFile(NSString *origPath, NSString *stashPath){
 	if (![[NSFileManager defaultManager] fileExistsAtPath:stashPath])
 		return false;
 
-	if ([[NSFileManager defaultManager] fileExistsAtPath:origPath]){
-		if (!deleteFile(origPath, 1)){
-			return false;
-		}
-	}
-
-	if (!copyFile(stashPath, origPath)){
+	if (!restoreFile(stashPath, origPath))
 		return false;
-	}
 
 	if (!deleteFile(stashPath, 0)){
 		printf("Warning: Unable to delete %s! Will be removed on next run.\n",[stashPath UTF8String]);

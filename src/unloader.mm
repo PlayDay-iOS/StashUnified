@@ -26,8 +26,9 @@ unsigned long long directorySize(NSString *path){
 		if (isSymbolicLink(fullPath))
 			continue;
 		NSDictionary *attrs = [fm attributesOfItemAtPath:fullPath error:nil];
+		// Whole allocation blocks: small files take up more than their size
 		if (attrs)
-			total += [attrs fileSize];
+			total += ([attrs fileSize] + 4095) / 4096 * 4096;
 	}
 	return total;
 }
@@ -102,8 +103,10 @@ void deStashApps(){
 
 			// Skip symlinks in the stash dir — back-references to
 			// Info.plist and icon files that were never stashed
-			if (isSymbolicLink(stashedPath))
+			if (isSymbolicLink(stashedPath)){
+				unlink([stashedPath UTF8String]);
 				continue;
+			}
 
 			if (isSymbolicLink(origPath)){
 				// Stashed file/dir (symlink → stash); also covers iOS 10.3+
@@ -112,8 +115,7 @@ void deStashApps(){
 			} else if ([fm fileExistsAtPath:stashedPath] && [fm fileExistsAtPath:origPath]){
 				// iOS 9.x-10.2.x: executable was replaced with the loader
 				// stub (not a symlink), force-replace with real binary
-				deleteFile(origPath, 1);
-				if (copyFile(stashedPath, origPath))
+				if (restoreFile(stashedPath, origPath))
 					deleteFile(stashedPath, 0);
 			}
 		}
@@ -172,8 +174,9 @@ void deStashMoveSh(){
 
 		if (isSymbolicLink(origPath) && [fm fileExistsAtPath:contentDir]){
 			printf("De-stashing %s...\n", [origPath UTF8String]);
-			deleteFile(origPath, 1);
-			rename([contentDir UTF8String], [origPath UTF8String]);
+			// /var is a separate filesystem, so rename() cannot move it back
+			if (!restoreFile(contentDir, origPath))
+				continue;
 			deleteFile(stashDir, 0);
 			deleteFile(lnkPath, 0);
 		}
