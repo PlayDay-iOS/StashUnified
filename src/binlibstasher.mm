@@ -67,6 +67,7 @@ void loadDatabase(){
 		@"io.pangu.fuxiqin9",
 		@"io.pangu.loader",
 		@"com.staturnz.procyon",
+		@"ai.akemi.appsyncunified",
 		@"openssh",
 		@"openssl",
 		@"socat",
