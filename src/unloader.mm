@@ -184,6 +184,14 @@ void deStashMoveSh(){
 
 		struct stat st;
 		bool missing = lstat([origPath UTF8String], &st) != 0;
+		// Interrupted right after the directory was put back
+		NSString *oldPath = [origPath stringByAppendingString:@".stash-old"];
+		if (!missing && !isSymbolicLink(origPath) && isLinkTo(oldPath, contentDir)){
+			deleteFile(oldPath, 0);
+			deleteFile(stashDir, 0);
+			deleteFile(lnkPath, 0);
+			continue;
+		}
 		if ((missing || isLinkTo(origPath, contentDir)) && [fm fileExistsAtPath:contentDir]){
 			printf("De-stashing %s...\n", [origPath UTF8String]);
 			// /var is a separate filesystem, so rename() cannot move it back
@@ -231,6 +239,8 @@ int main(int argc, char **argv, char **envp){
 
 		if (!checkRootSpace())
 			return 1;
+		if (checkOnly)
+			return 0;
 
 		deStashApps();
 		deStashDir(BinsPath, BinsStash, "binaries");
@@ -239,8 +249,6 @@ int main(int argc, char **argv, char **envp){
 		restoreFsTab();
 
 		// Clean up /var/stash if empty
-		if (checkOnly)
-			return 0;
 		rmdir("/var/stash");
 
 		printf("StashUnified: de-stash complete.\n");

@@ -280,17 +280,23 @@ bool restoreFile(NSString *stashPath, NSString *origPath){
 	// rename() cannot replace a symlink with a directory
 	BOOL isDirectory = NO;
 	[[NSFileManager defaultManager] fileExistsAtPath:tempPath isDirectory:&isDirectory];
-	bool wasLink = isSymbolicLink(origPath);
-	if (isDirectory && wasLink)
-		unlink([origPath UTF8String]);
+	// Keep the link until the swap is done, so recoverInterrupted() can put it back
+	NSString *oldPath = [origPath stringByAppendingString:@".stash-old"];
+	bool swapLink = isDirectory && isSymbolicLink(origPath);
+	if (swapLink)
+		rename([origPath UTF8String], [oldPath UTF8String]);
 
 	if (rename([tempPath UTF8String], [origPath UTF8String]) != 0){
 		printf("Error: Unable to restore %s!\n",[origPath UTF8String]);
-		if (isDirectory && wasLink)
-			linkFile(stashPath, origPath);
+		if (swapLink)
+			rename([oldPath UTF8String], [origPath UTF8String]);
 		deleteFile(tempPath, 0);
 		return false;
 	}
+	if (isSymbolicLink(oldPath))
+		unlink([oldPath UTF8String]);
+	// The caller may delete the stashed copy next
+	flushFile(origPath, true);
 	return true;
 }
 

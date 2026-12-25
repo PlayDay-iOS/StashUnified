@@ -8,13 +8,27 @@ if [ ! -x /usr/libexec/cydia/move.sh ]; then
 	exit 0
 fi
 
+stash() {
+	# Put back what an interrupted uninstall (.stash-old) or move.sh (.moved) left
+	if [ ! -e "$1" ] && [ ! -L "$1" ]; then
+		for old in "$1.stash-old" "$1.moved"; do
+			if [ -e "$old" ]; then
+				mv "$old" "$1"
+				break
+			fi
+		done
+	fi
+	rm -rf "$1.stash-old" "$1.stash-tmp"
+	/usr/libexec/cydia/move.sh "$1"
+}
+
 echo "stashing preference bundles..."
-/usr/libexec/cydia/move.sh /Library/PreferenceBundles #Preference Bundles
-/usr/libexec/cydia/move.sh /Library/PreferenceLoader #Preference Bundles
+stash /Library/PreferenceBundles #Preference Bundles
+stash /Library/PreferenceLoader #Preference Bundles
 echo "stashing 3rd party binaries/libraries..."
-/usr/libexec/cydia/move.sh /usr/local/bin #perl and some others
-/usr/libexec/cydia/move.sh /usr/local/lib #perl and some others
+stash /usr/local/bin #perl and some others
+stash /usr/local/lib #perl and some others
 echo "stashing developer toolchains..."
-/usr/libexec/cydia/move.sh /usr/share/llvm #LLVM + Clang for developers
+stash /usr/share/llvm #LLVM + Clang for developers
 echo "Done. Enjoy your free space for tweaks!"
 exit 0
