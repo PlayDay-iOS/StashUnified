@@ -66,6 +66,7 @@ void loadDatabase(){
 		@"taiguntether83x",
 		@"io.pangu.fuxiqin9",
 		@"io.pangu.loader",
+		@"com.staturnz.procyon",
 		@"openssh",
 		@"openssl",
 		@"socat",
