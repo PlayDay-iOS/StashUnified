@@ -18,6 +18,17 @@ stash() {
 			fi
 		done
 	fi
+	# dpkg deletes the link too if no other package uses the folder. If the
+	# uninstall then failed, the content is still in the stash.
+	if [ ! -e "$1" ] && [ ! -L "$1" ]; then
+		for lnk in $(ls -t /var/stash/_.*.lnk 2>/dev/null); do
+			if [ "$(cat "$lnk")" = "$1" ] && [ -d "${lnk%.lnk}/${1##*/}" ]; then
+				mkdir -p "${1%/*}"
+				ln -s "${lnk%.lnk}/${1##*/}" "$1"
+				break
+			fi
+		done
+	fi
 	rm -rf "$1.stash-old" "$1.stash-tmp"
 	/usr/libexec/cydia/move.sh "$1"
 }

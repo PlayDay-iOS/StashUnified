@@ -131,6 +131,7 @@ void deStashApps(){
 						chmod([origPath UTF8String], st.st_mode & 07777);
 					}
 					deleteFile(stashedPath, 0);
+				}
 			}
 		}
 
@@ -201,6 +202,8 @@ void deStashMoveSh(){
 		}
 		if ((missing || isLinkTo(origPath, contentDir)) && [fm fileExistsAtPath:contentDir]){
 			printf("De-stashing %s...\n", [origPath UTF8String]);
+			// dpkg removes /usr/local too if nothing else is in it
+			[fm createDirectoryAtPath:[origPath stringByDeletingLastPathComponent] withIntermediateDirectories:YES attributes:nil error:nil];
 			// /var is a separate filesystem, so rename() cannot move it back
 			if (!restoreFile(contentDir, origPath))
 				continue;
