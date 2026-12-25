@@ -207,6 +207,7 @@ bool stashApp(NSString *appPath)
 	NSString *stashedInfoPlistPath = [appStash stringByAppendingPathComponent:@"Info.plist"];
 	deleteFile(stashedInfoPlistPath, 0);
 
+	bool nosuidActive = varHasNosuid();
 	recoverInterrupted(appPath);
 	NSArray *appContents = [fileManager contentsOfDirectoryAtPath:appPath error:nil];
 	for (NSString *fileName in appContents){
@@ -215,6 +216,11 @@ bool stashApp(NSString *appPath)
 
 		if (isSymbolicLink(filePath))
 			continue;
+
+		if (nosuidActive && containsSetuidOrSetgid(filePath)){
+			printf("Skipping setuid/setgid content: %s (nosuid on /var)\n", [filePath UTF8String]);
+			continue;
+		}
 
 		BOOL isDirectory;
 		[fileManager fileExistsAtPath:filePath isDirectory:&isDirectory];
@@ -281,6 +287,9 @@ bool stashApp(NSString *appPath)
 		if (handleCrashReporterQuirk(appPath, appStash))
 			return true;
 	}
+
+	if (nosuidActive && containsSetuidOrSetgid(executablePath))
+		return true;
 
 	if (!stashAppExecutable(executablePath, stashedExecutablePath)){
 		printf("Unable to stash app executable %s!\n", [executablePath UTF8String]);

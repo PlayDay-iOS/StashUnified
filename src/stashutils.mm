@@ -237,6 +237,23 @@ bool isSetuidOrSetgid(NSString *path){
 	return (st.st_mode & (S_ISUID | S_ISGID)) != 0;
 }
 
+// Also looks inside directories, without following links
+bool containsSetuidOrSetgid(NSString *path){
+	struct stat st;
+	if (lstat([path UTF8String], &st) != 0)
+		return false;
+	if (S_ISREG(st.st_mode))
+		return (st.st_mode & (S_ISUID | S_ISGID)) != 0;
+	if (S_ISDIR(st.st_mode)){
+		for (NSString *file in [[NSFileManager defaultManager] enumeratorAtPath:path]){
+			if (lstat([[path stringByAppendingPathComponent:file] UTF8String], &st) == 0
+					&& S_ISREG(st.st_mode) && (st.st_mode & (S_ISUID | S_ISGID)) != 0)
+				return true;
+		}
+	}
+	return false;
+}
+
 bool fileNameIsOk(NSString *fileName){
 	if (!fileName)
 		return false;
