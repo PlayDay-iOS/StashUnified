@@ -82,36 +82,26 @@ bool stashAppExecutable(NSString *executablePath, NSString *stashedExecutablePat
 	if (hasLoaderSignature(executablePath))
 		return true;
 
-	if ([[NSFileManager defaultManager] fileExistsAtPath:stashedExecutablePath]){
-		if (!deleteFile(stashedExecutablePath, 1))
-			return false;
-	}
-
-	if (!copyFile(executablePath, stashedExecutablePath))
-		return false;
-
-	if (!deleteFile(executablePath, 1))
-		return false;
+	bool missing = ![[NSFileManager defaultManager] fileExistsAtPath:executablePath];
+	bool stashed = [[NSFileManager defaultManager] fileExistsAtPath:stashedExecutablePath];
 
 	// iOS 10.3+: AMFI patches allow direct symlinks, and the loader's
 	// execv() breaks FrontBoard's Mach port connections
 	if (IS_IOS_OR_NEWER(iOS_10_3)) {
-		if (!linkFile(stashedExecutablePath, executablePath)){
-			printf("Error: Symlink failed, restoring original executable...\n");
-			copyFile(stashedExecutablePath, executablePath);
-			return false;
-		}
-		return true;
+		// An earlier version was interrupted: the stash holds the only copy
+		if (missing && stashed)
+			return linkFile(stashedExecutablePath, executablePath);
+		return stashFile(executablePath, stashedExecutablePath);
 	}
 
 	// iOS 9.2-10.2.1: use loader stub (symlinked executables blocked)
-	if (!copyFile(AppExecutableLoader, executablePath)){
-		printf("Error: Loader copy failed, restoring original executable...\n");
-		copyFile(stashedExecutablePath, executablePath);
-		return false;
+	if (!missing) {
+		if (stashed && !deleteFile(stashedExecutablePath, 1))
+			return false;
+		if (!copyFile(executablePath, stashedExecutablePath))
+			return false;
 	}
-
-	return true;
+	return restoreFile(AppExecutableLoader, executablePath);
 }
 
 bool handleCrashReporterQuirk(NSString *appPath, NSString *stashPath){
