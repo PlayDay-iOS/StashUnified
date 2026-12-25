@@ -13,7 +13,6 @@ bool restoreFile(NSString *stashPath, NSString *origPath);
 bool deStashFile(NSString *origPath, NSString *stashPath);
 bool isSetuidOrSetgid(NSString *path);
 bool varHasNosuid(void);
-bool tryRemoveNosuid(void);
 bool hasLoaderSignature(NSString *path);
 void recoverInterrupted(NSString *dir);
 void flushCopy(NSString *path);

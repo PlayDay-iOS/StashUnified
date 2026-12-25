@@ -1,7 +1,4 @@
 #!/bin/bash
-declare -a cydia
-cydia=($CYDIA)
-
 echo "StashUnified Version @STASH_VERSION@"
 echo "Copyright 2016, CoolStar. Updated 2026, PlayDay."
 
@@ -20,15 +17,4 @@ echo "stashing 3rd party binaries/libraries..."
 echo "stashing developer toolchains..."
 /usr/libexec/cydia/move.sh /usr/share/llvm #LLVM + Clang for developers
 echo "Done. Enjoy your free space for tweaks!"
-
-if mount | grep -q "/private/var (.*nosuid"; then
-	if [[ ${CYDIA+@} ]]; then
-		eval "echo 'finish:reboot' >&${cydia[0]}"
-	else
-		echo "Please reboot your device after installation!"
-		echo "Please reboot your device after installation!"
-		echo "Please reboot your device after installation!"
-		echo "Please reboot your device after installation!"
-	fi
-fi
 exit 0

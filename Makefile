@@ -5,7 +5,7 @@ STASH_VERSION = 2.1.1
 include $(THEOS)/makefiles/common.mk
 
 TOOL_NAME = StashApps Unloader
-StashApps_FILES = src/main.mm src/stashutils.mm src/appstasher.mm src/binlibstasher.mm src/fstabutil.mm
+StashApps_FILES = src/main.mm src/stashutils.mm src/appstasher.mm src/binlibstasher.mm
 StashApps_CFLAGS = -Wall -DSTASH_VERSION=\"$(STASH_VERSION)\"
 Unloader_FILES = src/unloader.mm src/stashutils.mm
 Unloader_CFLAGS = -Wall -DSTASH_VERSION=\"$(STASH_VERSION)\"

@@ -4,6 +4,7 @@
 #import <spawn.h>
 #import <dlfcn.h>
 #import <sys/stat.h>
+#import <sys/mount.h>
 #import <fcntl.h>
 #import <objc/runtime.h>
 
@@ -218,6 +219,13 @@ bool copyPermissions(NSString *linkPath, NSString *stashPath){
     lchown([linkPath UTF8String], st.st_uid, st.st_gid);
     lchmod([linkPath UTF8String],st.st_mode);
     return true;
+}
+
+bool varHasNosuid(){
+	struct statfs sfs;
+	if (statfs("/private/var", &sfs) != 0)
+		return true;
+	return (sfs.f_flags & MNT_NOSUID) != 0;
 }
 
 bool isSetuidOrSetgid(NSString *path){

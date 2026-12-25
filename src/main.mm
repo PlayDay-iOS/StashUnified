@@ -10,9 +10,6 @@
 
 void stashAppMain();
 void stashBinLibMain();
-BOOL checkMount();
-void editFsTab();
-bool tryRemoveNosuid();
 
 int main(int argc, char **argv, char **envp) {
 	if (!IS_IOS_BETWEEN(iOS_9_2, iOS_MaxSupported)) {
@@ -32,20 +29,8 @@ int main(int argc, char **argv, char **envp) {
 	}
 
 	@autoreleasepool {
-		bool needsReboot = checkMount();
 		stashAppMain();
-		editFsTab();
-		tryRemoveNosuid();
 		stashBinLibMain();
-		if (needsReboot){
-			printf("Reboot Needed to update mount points...\n");
-			char *cydia_env = getenv("CYDIA");
-			if (cydia_env != NULL){
-				int cydiaFd = (int)strtoul(cydia_env, NULL, 10);
-				if (cydiaFd != 0)
-					write(cydiaFd, "finish:reboot", 13);
-			}
-		}
 	}
 	return 0;
 }
