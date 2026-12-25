@@ -80,6 +80,7 @@ bool stashAppExecutable(NSString *executablePath, NSString *stashedExecutablePat
 			return false;
 		if (!copyFile(executablePath, stashedExecutablePath))
 			return false;
+		flushCopy(stashedExecutablePath);
 	}
 	return restoreFile(AppExecutableLoader, executablePath);
 }
