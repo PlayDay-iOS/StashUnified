@@ -81,7 +81,10 @@ void editFsTab(){
 	}
 
 	if (editNeeded && idxToEdit != NSNotFound){
-		copyFile(@"/etc/fstab",@"/etc/fstab.bak");
+		if (!copyFile(@"/etc/fstab",@"/etc/fstab.bak")){
+			deleteFile(@"/etc/fstab.bak", 0);
+			return;
+		}
 		// Remove nosuid from the existing line rather than replacing it wholesale,
 		// so we don't assume a specific device/partition layout.
 		NSString *origLine = [mountPoints objectAtIndex:idxToEdit];

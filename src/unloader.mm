@@ -188,9 +188,11 @@ void restoreFsTab(){
 		return;
 
 	printf("Restoring /etc/fstab from backup...\n");
-	deleteFile(@"/etc/fstab", 1);
-	copyFile(@"/etc/fstab.bak", @"/etc/fstab");
-	deleteFile(@"/etc/fstab.bak", 0);
+	NSString *bak = [NSString stringWithContentsOfFile:@"/etc/fstab.bak" encoding:NSASCIIStringEncoding error:nil];
+	if (!bak || [bak rangeOfString:@" /private/var "].location == NSNotFound)
+		return;
+	NSString *from = @"/etc/fstab.bak", *to = @"/etc/fstab";
+	rename([from UTF8String], [to UTF8String]);
 }
 
 int main(int argc, char **argv, char **envp){
