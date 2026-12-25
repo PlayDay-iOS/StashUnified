@@ -1,0 +1,7 @@
+#!/bin/sh
+# Refuse before dpkg deletes anything if / has no room for the stashed files.
+# postrm checks again, but by then the package is half removed.
+[ "$1" = remove ] || exit 0
+postrm="${0%prerm}postrm"
+[ -x "$postrm" ] || exit 0
+exec "$postrm" check-space

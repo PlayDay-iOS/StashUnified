@@ -209,10 +209,12 @@ void restoreFsTab(){
 
 int main(int argc, char **argv, char **envp){
 	@autoreleasepool {
-		// dpkg passes the action as argv[1]
+		// dpkg passes the action as argv[1], and prerm passes check-space
+		bool checkOnly = false;
 		if (argc >= 2){
 			NSString *action = [NSString stringWithUTF8String:argv[1]];
-			if (![action isEqualToString:@"remove"] && ![action isEqualToString:@"purge"])
+			checkOnly = [action isEqualToString:@"check-space"];
+			if (!checkOnly && ![action isEqualToString:@"remove"] && ![action isEqualToString:@"purge"])
 				return 0;
 		}
 
@@ -224,7 +226,8 @@ int main(int argc, char **argv, char **envp){
 			@"/usr/share/llvm"
 		];
 
-		printf("StashUnified: de-stashing files...\n");
+		if (!checkOnly)
+			printf("StashUnified: de-stashing files...\n");
 
 		if (!checkRootSpace())
 			return 1;
@@ -236,6 +239,8 @@ int main(int argc, char **argv, char **envp){
 		restoreFsTab();
 
 		// Clean up /var/stash if empty
+		if (checkOnly)
+			return 0;
 		rmdir("/var/stash");
 
 		printf("StashUnified: de-stash complete.\n");

@@ -36,3 +36,5 @@ after-stage::
 	cp layout/DEBIAN/triggers $(THEOS_STAGING_DIR)/DEBIAN/triggers
 	sed 's/@STASH_VERSION@/$(STASH_VERSION)/g' layout/DEBIAN/preinst > $(THEOS_STAGING_DIR)/DEBIAN/preinst
 	chmod 755 $(THEOS_STAGING_DIR)/DEBIAN/preinst
+	cp layout/DEBIAN/prerm $(THEOS_STAGING_DIR)/DEBIAN/prerm
+	chmod 755 $(THEOS_STAGING_DIR)/DEBIAN/prerm
