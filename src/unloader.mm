@@ -122,7 +122,14 @@ void deStashApps(){
 			} else {
 				// iOS 9.x-10.2.x: executable was replaced with the loader
 				// stub (not a symlink), force-replace with real binary
-				if (restoreFile(stashedPath, origPath))
+				struct stat st;
+				bool hasStat = stat([origPath UTF8String], &st) == 0;
+				if (restoreFile(stashedPath, origPath)){
+					// The package's postinst may have made the loader setuid
+					if (hasStat && (st.st_mode & (S_ISUID | S_ISGID)) != 0){
+						chown([origPath UTF8String], st.st_uid, st.st_gid);
+						chmod([origPath UTF8String], st.st_mode & 07777);
+					}
 					deleteFile(stashedPath, 0);
 			}
 		}
