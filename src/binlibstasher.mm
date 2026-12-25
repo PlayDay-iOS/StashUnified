@@ -167,8 +167,8 @@ void stashBinLibMain(){
 		NSString *stashedFilePath = [BinsStash stringByAppendingPathComponent:fileName];
 
 		printf("Stashing Bin: %s\n",[fileName UTF8String]);
-		stashFile(filePath, stashedFilePath);
-		copyPermissions(filePath, stashedFilePath);
+		if (stashFile(filePath, stashedFilePath))
+			copyPermissions(filePath, stashedFilePath);
 	}
 
 	printf("Please wait, searching for orphaned binaries...\n");
@@ -213,8 +213,8 @@ void stashBinLibMain(){
 
 		printf("Stashing Lib: %s\n",[fileName UTF8String]);
 
-		stashFile(filePath, stashedFilePath);
-		copyPermissions(filePath, stashedFilePath);
+		if (stashFile(filePath, stashedFilePath))
+			copyPermissions(filePath, stashedFilePath);
 	}
 
 	printf("Please wait, searching for orphaned libraries...\n");
