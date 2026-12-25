@@ -85,6 +85,7 @@ void editFsTab(){
 			deleteFile(@"/etc/fstab.bak", 0);
 			return;
 		}
+		flushCopy(@"/etc/fstab.bak");
 		// Remove nosuid from the existing line rather than replacing it wholesale,
 		// so we don't assume a specific device/partition layout.
 		NSString *origLine = [mountPoints objectAtIndex:idxToEdit];

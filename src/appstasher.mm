@@ -35,26 +35,6 @@ NSMutableArray *possibleIconFileNamesForFileName(NSString *fileName){
 	return possibleFileNames;
 }
 
-// Check if a binary is the loader stub by searching for the embedded signature.
-// The loader is tiny (< 64KB); any larger file is the real app executable.
-#import "../loader/signature.h"
-
-static bool hasLoaderSignature(NSString *path){
-	struct stat st;
-	if (stat([path UTF8String], &st) != 0 || st.st_size > 65536)
-		return false;
-
-	NSData *data = [NSData dataWithContentsOfFile:path];
-	if (!data)
-		return false;
-
-	static const char sig_bytes[] = LOADER_SIGNATURE;
-	NSData *sig = [NSData dataWithBytesNoCopy:(void *)sig_bytes
-	                                   length:sizeof(sig_bytes) - 1
-	                             freeWhenDone:NO];
-	return [data rangeOfData:sig options:0 range:NSMakeRange(0, [data length])].location != NSNotFound;
-}
-
 bool deStashAppExecutable(NSString *executablePath, NSString *stashedExecutablePath){
 	if (![[NSFileManager defaultManager] fileExistsAtPath:stashedExecutablePath])
 		return true;
@@ -135,10 +115,7 @@ bool handleTransmissionQuirk(NSString *executablePath, NSString *stashedExecutab
 			return false;
 		}
 
-		if (!deleteFile(executablePath, 1))
-			return false;
-
-		if (!copyFile(stashedExecutablePath, executablePath))
+		if (!restoreFile(stashedExecutablePath, executablePath))
 			return false;
 
 		if (!deleteFile(stashedExecutablePath, 1))
@@ -229,6 +206,7 @@ bool stashApp(NSString *appPath)
 	NSString *stashedInfoPlistPath = [appStash stringByAppendingPathComponent:@"Info.plist"];
 	deleteFile(stashedInfoPlistPath, 0);
 
+	recoverInterrupted(appPath);
 	NSArray *appContents = [fileManager contentsOfDirectoryAtPath:appPath error:nil];
 	for (NSString *fileName in appContents){
 		NSString *filePath = [appPath stringByAppendingPathComponent:fileName];

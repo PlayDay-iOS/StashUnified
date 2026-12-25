@@ -4,6 +4,7 @@
 #import <spawn.h>
 #import <dlfcn.h>
 #import <sys/stat.h>
+#import <fcntl.h>
 #import <objc/runtime.h>
 
 @interface NSTask : NSObject
@@ -91,6 +92,32 @@ bool linkFile(NSString *target, NSString *linkName){
 	return true;
 }
 
+static void flushFile(NSString *path, bool media){
+	int fd = open([path UTF8String], O_RDONLY);
+	if (fd < 0)
+		return;
+	if (media)
+		fcntl(fd, F_FULLFSYNC);
+	else
+		fsync(fd);
+	close(fd);
+}
+
+// Get a copy onto the disk before the original is replaced. / and /var have
+// separate journals, so a crash could otherwise keep the rename and lose the data.
+void flushCopy(NSString *path){
+	BOOL isDirectory = NO;
+	NSFileManager *fm = [NSFileManager defaultManager];
+	if ([fm fileExistsAtPath:path isDirectory:&isDirectory] && isDirectory){
+		for (NSString *file in [fm enumeratorAtPath:path]){
+			NSString *filePath = [path stringByAppendingPathComponent:file];
+			if (!isSymbolicLink(filePath))
+				flushFile(filePath, false);
+		}
+	}
+	flushFile(path, true);
+}
+
 NSString *humanReadableFileSize(double convertedValue){
 	int multiplyFactor = 0;
 	NSArray *tokens = [NSArray arrayWithObjects:@"bytes",@"KB",@"MB",@"GB",@"TB",@"PB", @"EB", @"ZB", @"YB",nil];
@@ -110,6 +137,7 @@ bool stashFile(NSString *origPath, NSString *stashPath){
 	}
 
 	if (!copyFile(origPath, stashPath)){
+		deleteFile(stashPath, 0);
 		return false;
 	}
 
@@ -127,6 +155,8 @@ bool stashFile(NSString *origPath, NSString *stashPath){
 			return false;
 		}
 	}
+
+	flushCopy(stashPath);
 
 	// Atomic stash: create symlink at temp path, then rename over original.
 	// This avoids any window where the original path doesn't resolve.
@@ -218,15 +248,18 @@ bool restoreFile(NSString *stashPath, NSString *origPath){
 		return false;
 	}
 
+	flushCopy(tempPath);
+
 	// rename() cannot replace a symlink with a directory
 	BOOL isDirectory = NO;
 	[[NSFileManager defaultManager] fileExistsAtPath:tempPath isDirectory:&isDirectory];
-	if (isDirectory && isSymbolicLink(origPath))
+	bool wasLink = isSymbolicLink(origPath);
+	if (isDirectory && wasLink)
 		unlink([origPath UTF8String]);
 
 	if (rename([tempPath UTF8String], [origPath UTF8String]) != 0){
 		printf("Error: Unable to restore %s!\n",[origPath UTF8String]);
-		if (isDirectory)
+		if (isDirectory && wasLink)
 			linkFile(stashPath, origPath);
 		deleteFile(tempPath, 0);
 		return false;
@@ -249,4 +282,50 @@ bool deStashFile(NSString *origPath, NSString *stashPath){
 		printf("Warning: Unable to delete %s! Will be removed on next run.\n",[stashPath UTF8String]);
 	}
 	return true;
+}
+
+// Check if a binary is the loader stub by searching for the embedded signature.
+// The loader is tiny (< 64KB); any larger file is the real app executable.
+#import "../loader/signature.h"
+
+bool hasLoaderSignature(NSString *path){
+	struct stat st;
+	if (stat([path UTF8String], &st) != 0 || st.st_size > 65536)
+		return false;
+
+	NSData *data = [NSData dataWithContentsOfFile:path];
+	if (!data)
+		return false;
+
+	static const char sig_bytes[] = LOADER_SIGNATURE;
+	NSData *sig = [NSData dataWithBytesNoCopy:(void *)sig_bytes
+	                                   length:sizeof(sig_bytes) - 1
+	                             freeWhenDone:NO];
+	return [data rangeOfData:sig options:0 range:NSMakeRange(0, [data length])].location != NSNotFound;
+}
+
+// Undo a directory swap that was interrupted between its two renames.
+void recoverInterrupted(NSString *dir){
+	NSFileManager *fm = [NSFileManager defaultManager];
+	for (NSString *name in [fm contentsOfDirectoryAtPath:dir error:nil]){
+		NSString *path = [dir stringByAppendingPathComponent:name];
+		if ([name hasSuffix:@".stash-old"]){
+			NSString *orig = [path substringToIndex:[path length] - 10];
+			struct stat st;
+			if (lstat([orig UTF8String], &st) != 0)
+				rename([path UTF8String], [orig UTF8String]);
+			else
+				deleteFile(path, 0);
+		} else if ([name hasSuffix:@".stash-tmp"])
+			deleteFile(path, 0);
+	}
+}
+
+bool isLinkTo(NSString *path, NSString *target){
+	char buf[1024];
+	ssize_t length = readlink([path UTF8String], buf, sizeof(buf) - 1);
+	if (length < 0)
+		return false;
+	buf[length] = 0;
+	return [target isEqualToString:[NSString stringWithUTF8String:buf]];
 }

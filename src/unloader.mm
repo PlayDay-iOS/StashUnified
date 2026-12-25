@@ -96,6 +96,7 @@ void deStashApps(){
 
 		printf("  %s\n", [appName UTF8String]);
 
+		recoverInterrupted(appPath);
 		NSArray *contents = [fm contentsOfDirectoryAtPath:appStash error:nil];
 		for (NSString *fileName in contents){
 			NSString *stashedPath = [appStash stringByAppendingPathComponent:fileName];
@@ -108,11 +109,17 @@ void deStashApps(){
 				continue;
 			}
 
-			if (isSymbolicLink(origPath)){
+			if (isLinkTo(origPath, stashedPath) || ![fm fileExistsAtPath:origPath]){
 				// Stashed file/dir (symlink → stash); also covers iOS 10.3+
 				// executables that were symlinked instead of loader-replaced
 				deStashFile(origPath, stashedPath);
-			} else if ([fm fileExistsAtPath:stashedPath] && [fm fileExistsAtPath:origPath]){
+			} else if (isSymbolicLink(origPath)){
+				// A link to anything else came from a package update: keep it
+				continue;
+			} else if (!hasLoaderSignature(origPath)){
+				// Not replaced, or updated since: this copy is partial or stale
+				deleteFile(stashedPath, 0);
+			} else {
 				// iOS 9.x-10.2.x: executable was replaced with the loader
 				// stub (not a symlink), force-replace with real binary
 				if (restoreFile(stashedPath, origPath))
@@ -139,6 +146,9 @@ void deStashDir(NSString *realDir, NSString *stashDir, const char *label){
 	for (NSString *fileName in files){
 		NSString *stashedPath = [stashDir stringByAppendingPathComponent:fileName];
 		NSString *origPath = [realDir stringByAppendingPathComponent:fileName];
+		// A link to anything else came from a package update: keep it
+		if (isSymbolicLink(origPath) && !isLinkTo(origPath, stashedPath))
+			continue;
 		deStashFile(origPath, stashedPath);
 	}
 
@@ -172,7 +182,9 @@ void deStashMoveSh(){
 
 		NSString *contentDir = [stashDir stringByAppendingPathComponent:[origPath lastPathComponent]];
 
-		if (isSymbolicLink(origPath) && [fm fileExistsAtPath:contentDir]){
+		struct stat st;
+		bool missing = lstat([origPath UTF8String], &st) != 0;
+		if ((missing || isLinkTo(origPath, contentDir)) && [fm fileExistsAtPath:contentDir]){
 			printf("De-stashing %s...\n", [origPath UTF8String]);
 			// /var is a separate filesystem, so rename() cannot move it back
 			if (!restoreFile(contentDir, origPath))
