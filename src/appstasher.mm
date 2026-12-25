@@ -156,8 +156,8 @@ bool stashApp(NSString *appPath)
 	}
 
 	NSString *executableName = [infoPlist objectForKey:@"CFBundleExecutable"];
-	if (!executableName){
-		printf("Error: No CFBundleExecutable in %s\n", [infoPlistPath UTF8String]);
+	if (!fileNameIsOk(executableName)){
+		printf("Error: No usable CFBundleExecutable in %s\n", [infoPlistPath UTF8String]);
 		return false;
 	}
 	NSString *executablePath = [appPath stringByAppendingPathComponent:executableName];
