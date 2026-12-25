@@ -1,6 +1,6 @@
 ARCHS = armv7 arm64
 TARGET = iphone:10.3:9.2
-STASH_VERSION = 2.1.0
+STASH_VERSION = 2.1.1
 
 include $(THEOS)/makefiles/common.mk
 

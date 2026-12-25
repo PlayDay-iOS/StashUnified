@@ -2,7 +2,7 @@ Package: dev.playday3008.stashunified
 Name: Stashing for iOS 9.2 - 10.3.4
 Depends: firmware (>= 9.2), firmware (<= 10.3.4)
 Conflicts: org.coolstar.stash933, org.coolstar.stash935
-Version: 2.1.0
+Version: 2.1.1
 Architecture: iphoneos-arm
 Description: Stash 3rd party components to make more space for them! Unified version supporting all iOS 9.2 - 10.3.4.
 Maintainer: PlayDay <18056374+playday3008@users.noreply.github.com>
