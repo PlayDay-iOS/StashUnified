@@ -214,8 +214,12 @@ bool stashApp(NSString *appPath)
 		NSString *filePath = [appPath stringByAppendingPathComponent:fileName];
 		NSString *stashedFilePath = [appStash stringByAppendingPathComponent:fileName];
 
-		if (isSymbolicLink(filePath))
+		if (isSymbolicLink(filePath)){
+			// The package's postinst can set the bit after the file was stashed
+			if (nosuidActive && isLinkTo(filePath, stashedFilePath) && containsSetuidOrSetgid(stashedFilePath))
+				deStashFile(filePath, stashedFilePath);
 			continue;
+		}
 
 		if (nosuidActive && containsSetuidOrSetgid(filePath)){
 			printf("Skipping setuid/setgid content: %s (nosuid on /var)\n", [filePath UTF8String]);
@@ -288,6 +292,8 @@ bool stashApp(NSString *appPath)
 			return true;
 	}
 
+	if (nosuidActive && hasLoaderSignature(executablePath) && containsSetuidOrSetgid(stashedExecutablePath))
+		return restoreFile(stashedExecutablePath, executablePath) && deleteFile(stashedExecutablePath, 1);
 	if (nosuidActive && containsSetuidOrSetgid(executablePath))
 		return true;
 
